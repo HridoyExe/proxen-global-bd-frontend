@@ -146,4 +146,10 @@
     animation: grain-animation 8s steps(10) infinite;
     z-index: 99;
   }
+
+  @media (max-width: 768px) {
+    .bg-noise-animated {
+      display: none !important;
+    }
+  }
 }
