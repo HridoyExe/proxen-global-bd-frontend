@@ -5,7 +5,6 @@ const axiosInstance = axios.create({
   baseURL: 'https://proxen-global-bd-chi.vercel.app/api/',
   timeout: 10000,
   headers: {
-    'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
 });

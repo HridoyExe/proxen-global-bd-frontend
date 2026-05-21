@@ -55,16 +55,12 @@ export const loginAdmin = async (credentials) => {
 };
 
 export const createCategory = async (data) => {
-  const response = await axiosInstance.post('categories/', data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+  const response = await axiosInstance.post('categories/', data);
   return response.data;
 };
 
 export const updateCategory = async ({ id, data }) => {
-  const response = await axiosInstance.put(`categories/${id}/`, data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+  const response = await axiosInstance.put(`categories/${id}/`, data);
   return response.data;
 };
 
@@ -74,16 +70,12 @@ export const deleteCategory = async (id) => {
 };
 
 export const createProduct = async (data) => {
-  const response = await axiosInstance.post('products/', data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+  const response = await axiosInstance.post('products/', data);
   return response.data;
 };
 
 export const updateProduct = async ({ id, data }) => {
-  const response = await axiosInstance.put(`products/${id}/`, data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  });
+  const response = await axiosInstance.put(`products/${id}/`, data);
   return response.data;
 };
 
