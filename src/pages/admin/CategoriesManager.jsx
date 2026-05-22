@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Plus, Edit2, Trash2, Loader2, X } from 'lucide-react';
 import { useCategories, createCategory, updateCategory, deleteCategory } from '../../api/queries';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { getImageUrl } from '../../utils/getImageUrl';
 
 export default function CategoriesManager() {
   const { data: categories, isLoading } = useCategories();
@@ -110,7 +111,7 @@ export default function CategoriesManager() {
             <div className="flex items-center gap-3 min-w-0">
               <div className="h-12 w-12 rounded-xl overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
                 {cat.image ? (
-                  <img src={cat.image} alt={cat.name} className="h-full w-full object-cover" />
+                  <img src={getImageUrl(cat.image)} alt={cat.name} className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-xs text-[var(--color-secondary)] font-medium uppercase">
                     {cat.name.substring(0, 2)}
@@ -168,7 +169,7 @@ export default function CategoriesManager() {
                     <div className="flex items-center gap-4">
                       <div className="h-10 w-10 rounded-lg overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
                         {cat.image ? (
-                          <img src={cat.image} alt={cat.name} className="h-full w-full object-cover" />
+                          <img src={getImageUrl(cat.image)} alt={cat.name} className="h-full w-full object-cover" />
                         ) : (
                           <span className="text-xs text-[var(--color-secondary)] font-medium uppercase">{cat.name.substring(0, 2)}</span>
                         )}
