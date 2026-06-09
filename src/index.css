@@ -1,32 +1,31 @@
 @import url('https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700,800&f[]=general-sans@300,400,500,600,700&f[]=satoshi@300,400,500,700,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap');
 @import "tailwindcss";
 @plugin "daisyui";
 
 :root {
-  --background: #0d0d10;
-  --surface: #121217;
-  --surface-card: #181820;
+  --background: #050505;
+  --surface: #0D0D0D;
+  --surface-card: #121212;
   --primary: #FFFFFF;
   --secondary: #9CA3AF;
-  --accent: #E5E7EB;
+  --accent: #5B5FFF;
   --border: rgba(255, 255, 255, 0.08);
 }
 
 .light {
   --background: #FFFFFF;
-  --surface: #F8FAFC;
+  --surface: #F8F9FB;
   --surface-card: #FFFFFF;
-  --primary: #1F2937;
+  --primary: #111111;
   --secondary: #6B7280;
-  --accent: #111827;
+  --accent: #4F46E5;
   --border: #E5E7EB;
 }
 
 @theme {
   --font-sans: 'General Sans', 'Inter', sans-serif;
   --font-display: 'Clash Display', sans-serif;
-  --font-ui: 'Space Grotesk', sans-serif;
+  --font-ui: 'Satoshi', sans-serif;
   --font-satoshi: 'Satoshi', sans-serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -34,7 +33,7 @@
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
   --color-accent: var(--accent);
-  --color-accent-pink: var(--primary);
+  --color-accent-pink: var(--accent);
   --color-accent-cyan: var(--accent);
   --color-border: var(--border);
 }
@@ -58,6 +57,11 @@
 
   p, span, a, button, select, input, option, label {
     transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 

@@ -14,6 +14,17 @@ export default function CategoriesManager() {
   const [name, setName] = useState('');
   const [image, setImage] = useState(null);
 
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
+
   const createMutation = useMutation({
     mutationFn: createCategory,
     onSuccess: () => {
@@ -127,14 +138,14 @@ export default function CategoriesManager() {
             <div className="flex items-center gap-2 shrink-0 ml-3">
               <button 
                 onClick={() => openModal(cat)} 
-                className="p-2.5 text-[var(--color-secondary)] hover:text-[var(--color-primary)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl transition-all"
+                className="p-2.5 text-[var(--color-secondary)] hover:text-[var(--color-primary)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl transition-colors"
                 title="Edit"
               >
                 <Edit2 size={16} />
               </button>
               <button 
                 onClick={() => handleDelete(cat.id)} 
-                className="p-2.5 text-[var(--color-secondary)] hover:text-red-500 bg-[var(--color-surface)] hover:bg-red-500/10 border border-[var(--color-border)] hover:border-red-500/20 rounded-xl transition-all"
+                className="p-2.5 text-[var(--color-secondary)] hover:text-red-500 bg-[var(--color-surface)] hover:bg-red-500/10 border border-[var(--color-border)] hover:border-red-500/20 rounded-xl transition-colors"
                 disabled={deleteMutation.isPending}
                 title="Delete"
               >
@@ -182,14 +193,14 @@ export default function CategoriesManager() {
                     <div className="flex justify-end gap-3 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                       <button 
                         onClick={() => openModal(cat)} 
-                        className="p-2 text-[var(--color-secondary)] hover:text-[var(--color-primary)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface)] border border-transparent hover:border-[var(--color-border)] rounded-lg transition-all"
+                        className="p-2 text-[var(--color-secondary)] hover:text-[var(--color-primary)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface)] border border-transparent hover:border-[var(--color-border)] rounded-lg transition-colors"
                         title="Edit"
                       >
                         <Edit2 size={16} />
                       </button>
                       <button 
                         onClick={() => handleDelete(cat.id)} 
-                        className="p-2 text-[var(--color-secondary)] hover:text-red-500 bg-[var(--color-surface-card)] hover:bg-red-500/10 border border-transparent hover:border-red-500/20 rounded-lg transition-all"
+                        className="p-2 text-[var(--color-secondary)] hover:text-red-500 bg-[var(--color-surface-card)] hover:bg-red-500/10 border border-transparent hover:border-red-500/20 rounded-lg transition-colors"
                         disabled={deleteMutation.isPending}
                         title="Delete"
                       >
@@ -237,7 +248,7 @@ export default function CategoriesManager() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Electronics"
-                  className="w-full px-4 py-4 bg-[var(--color-surface)] border border-transparent rounded-xl text-sm focus:outline-none focus:border-[var(--color-primary)] focus:bg-[var(--color-surface-card)] focus:ring-1 focus:ring-[var(--color-primary)] transition-all placeholder:text-[var(--color-secondary)]/50 text-[var(--color-primary)]" 
+                  className="w-full px-4 py-4 bg-[var(--color-surface)] border border-transparent rounded-xl text-sm focus:outline-none focus:border-[var(--color-primary)] focus:bg-[var(--color-surface-card)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors placeholder:text-[var(--color-secondary)]/50 text-[var(--color-primary)]" 
                   required
                 />
               </div>
@@ -250,7 +261,7 @@ export default function CategoriesManager() {
                   type="file" 
                   accept="image/*"
                   onChange={(e) => setImage(e.target.files[0])}
-                  className="w-full px-4 py-3 bg-[var(--color-surface)] border border-transparent rounded-xl text-sm focus:outline-none focus:border-[var(--color-primary)] focus:bg-[var(--color-surface-card)] focus:ring-1 focus:ring-[var(--color-primary)] transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[var(--color-primary)] file:text-[var(--color-background)] hover:file:opacity-90 text-[var(--color-secondary)]" 
+                  className="w-full px-4 py-3 bg-[var(--color-surface)] border border-transparent rounded-xl text-sm focus:outline-none focus:border-[var(--color-primary)] focus:bg-[var(--color-surface-card)] focus:ring-1 focus:ring-[var(--color-primary)] transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[var(--color-primary)] file:text-[var(--color-background)] hover:file:opacity-90 text-[var(--color-secondary)]" 
                 />
               </div>
 

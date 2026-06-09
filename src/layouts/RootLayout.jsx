@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import Lenis from 'lenis';
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
-import { loginAdmin } from '../api/queries';
+import { loginAdmin, useProducts } from '../api/queries';
+import { getImageUrl } from '../utils/getImageUrl';
 
 export default function RootLayout() {
   const location = useLocation();
@@ -15,8 +16,31 @@ export default function RootLayout() {
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
 
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const { data: searchData, isLoading: isSearching } = useProducts({ search: searchTerm });
+  const searchResults = searchData?.results || (Array.isArray(searchData) ? searchData : []);
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    const updateCartCount = () => {
+      try {
+        const saved = localStorage.getItem('cart');
+        const cart = saved ? JSON.parse(saved) : [];
+        const count = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
+        setCartCount(count);
+      } catch (e) {
+        setCartCount(0);
+      }
+    };
+    updateCartCount();
+    window.addEventListener('cart-updated', updateCartCount);
+    return () => window.removeEventListener('cart-updated', updateCartCount);
+  }, []);
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState('');
@@ -79,6 +103,7 @@ export default function RootLayout() {
     window.scrollTo(0, 0);
     setTimeout(() => {
       setIsMobileMenuOpen(false);
+      setIsSearchModalOpen(false);
     }, 0);
   }, [location.pathname]);
 
@@ -89,6 +114,17 @@ export default function RootLayout() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isAdminModalOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsAdminModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAdminModalOpen]);
 
   const handleAdminSubmit = async (e) => {
     e.preventDefault();
@@ -155,9 +191,9 @@ export default function RootLayout() {
               const filterKey = item === 'Collections' ? 'all' : item === 'New Arrivals' ? 'new-arrivals' : 'best-sellers';
               return (
                 <Link 
-                  key={item} 
-                  to={`/?filter=${filterKey}`} 
-                  className="relative py-2 text-[11px] font-medium uppercase tracking-[2px] text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors group font-ui"
+                   key={item} 
+                   to={`/?filter=${filterKey}`} 
+                   className="relative py-2 text-[11px] font-medium uppercase tracking-[2px] text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors group font-ui"
                 >
                   {item}
                   <span className="absolute bottom-0 left-0 w-0 h-[1.5px] bg-[var(--color-primary)] transition-all duration-300 group-hover:w-full"></span>
@@ -167,7 +203,11 @@ export default function RootLayout() {
           </div>
 
           <div className="flex-1 md:flex-none flex items-center justify-end gap-4 sm:gap-6 relative z-10">
-             <button className="text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors hidden lg:block">
+             <button 
+               onClick={() => setIsSearchModalOpen(true)}
+               className="text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors hidden lg:block"
+               aria-label="Search Catalog"
+             >
                <Search size={18} strokeWidth={1.5} />
              </button>
              <button 
@@ -177,10 +217,13 @@ export default function RootLayout() {
              >
                {theme === 'light' ? <Moon size={18} strokeWidth={1.5} /> : <Sun size={18} strokeWidth={1.5} />}
              </button>
-             <button className="text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors relative">
+             <button 
+               className="text-[var(--color-primary)]/85 hover:text-[var(--color-primary)] transition-colors relative"
+               aria-label="View Shopping Bag"
+             >
                <ShoppingBag size={18} strokeWidth={1.5} />
                <span className="absolute -top-1.5 -right-1.5 bg-[var(--color-primary)] text-[var(--color-background)] text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
-                 0
+                 {cartCount}
                </span>
              </button>
           </div>
@@ -226,61 +269,72 @@ export default function RootLayout() {
         </motion.div>
       </main>
 
-      <footer className={`w-full border-t border-white/10 py-12 relative z-10 mt-auto text-white transition-colors duration-300 ${theme === 'light' ? 'bg-[#1f2937]' : 'bg-[#09090b]'}`}>
-        <div className="container mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-8">
+      <footer className="w-full bg-[var(--color-surface)] border-t border-[var(--color-border)] py-16 relative z-10 mt-auto text-[var(--color-primary)] transition-colors duration-300">
+        <div className="container mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
           
-          <div className="col-span-1 md:col-span-4 lg:col-span-5 flex flex-col items-start">
+          <div className="col-span-1 md:col-span-4 lg:col-span-4 flex flex-col items-start">
             <div 
               onClick={() => setIsAdminModalOpen(true)} 
-              className="flex items-center gap-3.5 mb-3 select-none cursor-pointer group"
+              className="flex items-center gap-3.5 mb-5 select-none cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-lg overflow-hidden border border-white/10 group-hover:border-[var(--color-accent-cyan)] transition-all p-1.5 bg-black flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg overflow-hidden border border-[var(--color-border)] group-hover:border-[var(--color-accent)] transition-all p-1.5 bg-black flex items-center justify-center">
                 <img src="/images/proxen_logo_icon.png" alt="Proxen Logo" className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300" />
               </div>
-              <span className="text-xl font-extrabold tracking-[0.2em] uppercase font-display text-white group-hover:text-[var(--color-accent-cyan)] transition-colors flex flex-col">
+              <span className="text-xl font-extrabold tracking-[0.2em] uppercase font-display text-[var(--color-primary)] group-hover:text-[var(--color-accent)] transition-colors flex flex-col">
                 <span>PROXEN</span>
-                <span className="text-[8px] tracking-[0.2em] text-white/40 font-black uppercase mt-0.5">GLOBAL BD</span>
+                <span className="text-[8px] tracking-[0.2em] text-[var(--color-secondary)] font-black uppercase mt-0.5">GLOBAL BD</span>
               </span>
             </div>
-            <p className="text-[12px] text-white/60 leading-relaxed max-w-xs font-medium">
-              Premium fabrics and garments sourced, exported, and imported with reliability, quality, and worldwide reach.
+            <p className="text-xs text-[var(--color-secondary)] leading-relaxed max-w-xs font-medium mb-6">
+              World-class premium clothing sourcing, apparel manufacturing and trade sourcing. Sourced, verified and exported worldwide.
             </p>
+            <div className="text-[10px] font-bold text-[var(--color-secondary)] uppercase tracking-widest space-y-1">
+              <p>DHAKA OFFICE: GULSHAN 2, BANGLADESH</p>
+              <p>EMAIL: CONTRACT@PROXENGLOBAL.COM</p>
+            </div>
           </div>
           
-          <div className="col-span-1 md:col-span-3 lg:col-span-2 flex flex-col gap-2.5">
-            <h4 className="text-[9px] font-bold uppercase tracking-[2px] text-white mb-1 font-ui">Collections</h4>
-            <Link to="/?filter-cat=Jerseys" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Jerseys & Tops</Link>
-            <Link to="/?filter-cat=T-Shirts" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">T-Shirts & Shirts</Link>
-            <Link to="/?filter-cat=Hoodies" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Hoodies & Jackets</Link>
-            <Link to="/?filter-cat=Accessories" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Accessories</Link>
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col gap-3">
+            <h4 className="text-[10px] font-black uppercase tracking-[2.5px] text-[var(--color-primary)] mb-2 font-ui">Sourcing</h4>
+            <Link to="/?filter=all" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Fabric Library</Link>
+            <Link to="/?filter=all" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Quality Control</Link>
+            <Link to="/?filter=all" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Supply Chain</Link>
+            <Link to="/?filter=all" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Verified Factories</Link>
           </div>
 
-          <div className="col-span-1 md:col-span-3 lg:col-span-2 flex flex-col gap-2.5">
-            <h4 className="text-[9px] font-bold uppercase tracking-[2px] text-white mb-1 font-ui">Support</h4>
-            <Link to="/" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">WhatsApp Concierge</Link>
-            <Link to="/" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Shipping & Import Info</Link>
-            <Link to="/" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Returns & Claims</Link>
-            <Link to="/" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Size Guide</Link>
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col gap-3">
+            <h4 className="text-[10px] font-black uppercase tracking-[2.5px] text-[var(--color-primary)] mb-2 font-ui">Marketplace</h4>
+            <Link to="/?filter-cat=Jerseys" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Jerseys & Tops</Link>
+            <Link to="/?filter-cat=T-Shirts" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">T-Shirts & Polos</Link>
+            <Link to="/?filter-cat=Hoodies" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Hoodies & Outerwear</Link>
+            <Link to="/?filter-cat=Accessories" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Accessories</Link>
           </div>
 
-          <div className="col-span-1 md:col-span-2 lg:col-span-3 flex flex-col gap-2.5">
-            <h4 className="text-[9px] font-bold uppercase tracking-[2px] text-white mb-1 font-ui">Brand</h4>
-            <div className="flex gap-5">
-              <a href="#" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Instagram</a>
-              <a href="#" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Twitter</a>
-            </div>
-            <a href="#" className="text-[12px] font-medium text-white/65 hover:text-white transition-colors font-sans">Editorial Journal</a>
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col gap-3">
+            <h4 className="text-[10px] font-black uppercase tracking-[2.5px] text-[var(--color-primary)] mb-2 font-ui">Company</h4>
+            <Link to="/" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">About Proxen</Link>
+            <Link to="/" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Sustainability</Link>
+            <Link to="/" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Press Journal</Link>
+            <Link to="/" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Global Partners</Link>
+          </div>
+
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col gap-3">
+            <h4 className="text-[10px] font-black uppercase tracking-[2.5px] text-[var(--color-primary)] mb-2 font-ui">Support</h4>
+            <a href="#" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">WhatsApp Concierge</a>
+            <a href="#" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Shipping Rules</a>
+            <a href="#" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">B2B Sourcing Guide</a>
+            <a href="#" className="text-xs font-semibold text-[var(--color-secondary)] hover:text-[var(--color-accent)] transition-colors font-sans">Contact Center</a>
           </div>
 
         </div>
         
-        <div className="container mx-auto px-6 md:px-12 mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[9px] font-bold text-white/40 uppercase tracking-[0.15em]">
+        <div className="container mx-auto px-6 md:px-12 mt-16 pt-8 border-t border-[var(--color-border)] flex flex-col md:flex-row justify-between items-center gap-6">
+          <p className="text-[9px] font-bold text-[var(--color-secondary)] uppercase tracking-[0.15em]">
             © {new Date().getFullYear()} PROXEN GLOBAL. ALL RIGHTS RESERVED.
           </p>
-          <div className="flex gap-8 text-[9px] font-bold text-white/40 uppercase tracking-[0.15em]">
-            <Link to="/" className="hover:text-white transition-colors">Privacy Policy</Link>
-            <Link to="/" className="hover:text-white transition-colors">Terms of Service</Link>
+          <div className="flex gap-8 text-[9px] font-bold text-[var(--color-secondary)] uppercase tracking-[0.15em]">
+            <Link to="/" className="hover:text-[var(--color-primary)] transition-colors">Privacy Policy</Link>
+            <Link to="/" className="hover:text-[var(--color-primary)] transition-colors">Terms of Service</Link>
           </div>
         </div>
       </footer>
@@ -362,6 +416,79 @@ export default function RootLayout() {
                   {isLoggingIn ? 'Verifying Credentials...' : 'Establish Access'}
                 </button>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isSearchModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-24 select-none">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSearchModalOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: -20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -20 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="relative w-full max-w-xl bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-2xl p-6 shadow-2xl z-50 overflow-hidden"
+            >
+              <div className="flex items-center gap-3 border-b border-[var(--color-border)] pb-4 mb-4">
+                <Search className="text-[var(--color-secondary)]" size={18} />
+                <input
+                  type="text"
+                  placeholder="SEARCH PRODUCTS OR CLASSIFICATIONS..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-transparent text-xs focus:outline-none text-[var(--color-primary)] placeholder:text-[var(--color-secondary)]/50 tracking-wider font-sans uppercase font-bold"
+                  autoFocus
+                />
+                <button 
+                  onClick={() => setIsSearchModalOpen(false)} 
+                  className="text-[var(--color-secondary)] hover:text-[var(--color-primary)] text-[10px] font-black uppercase tracking-widest border border-[var(--color-border)] px-3 py-1.5 rounded-lg"
+                >
+                  ESC
+                </button>
+              </div>
+              
+              <div className="max-h-80 overflow-y-auto divide-y divide-[var(--color-border)]">
+                {isSearching ? (
+                  <div className="py-8 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--color-secondary)] flex items-center justify-center gap-2">
+                    <Loader2 className="animate-spin" size={14} /> Searching archive...
+                  </div>
+                ) : searchResults && searchResults.length > 0 ? (
+                  searchResults.slice(0, 5).map(prod => (
+                    <Link
+                      key={prod.id}
+                      to={`/product/${prod.id}${prod.slug ? `-${prod.slug}` : ''}`}
+                      onClick={() => setIsSearchModalOpen(false)}
+                      className="flex items-center gap-4 py-3 hover:bg-[var(--color-surface)]/50 px-2 rounded-xl transition-colors group"
+                    >
+                      <div className="w-10 h-12 bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] overflow-hidden shrink-0 flex items-center justify-center">
+                        <img src={getImageUrl(prod.image)} alt={prod.name} className="w-full h-full object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-grow">
+                        <p className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider truncate group-hover:text-[var(--color-accent)] transition-colors">{prod.name}</p>
+                        <p className="text-[9px] text-[var(--color-secondary)] uppercase tracking-widest mt-0.5 font-medium">{prod.category_name || 'Apparel'}</p>
+                      </div>
+                      <span className="text-xs font-bold text-[var(--color-primary)] font-satoshi">৳ {parseFloat(prod.price).toLocaleString()}</span>
+                    </Link>
+                  ))
+                ) : searchTerm ? (
+                  <div className="py-8 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--color-secondary)]">
+                    No results found for "{searchTerm}"
+                  </div>
+                ) : (
+                  <div className="py-6 text-[10px] uppercase tracking-widest text-[var(--color-secondary)] font-bold text-center">
+                    Type query to search the marketplace
+                  </div>
+                )}
+              </div>
             </motion.div>
           </div>
         )}
